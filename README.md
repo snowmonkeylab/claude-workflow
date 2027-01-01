@@ -1,0 +1,73 @@
+# claude-workflow
+
+James's feature-to-PR workflow for his side projects. Describe a feature (in Claude
+chat, on the phone, or in Claude Code), it becomes a GitHub Issue, a Claude Code cloud
+scheduled task builds it and opens a PR, and review comments on the PR get addressed
+automatically.
+
+This repo holds the parts shared by every project. Each enrolled repo holds its own
+context: a `CLAUDE.md` saying what the project is and how to check it.
+
+## How it fits together
+
+```
+you ──describe──▶ feature-intake skill ──▶ GitHub Issue + claude:ready
+                                                  │
+        repo's claude-bridge.yml (calls bridge.yml here) ── build-issue:OWNER/REPO#N
+                                                  ▼
+                        Claude Code scheduled task (API trigger + nightly)
+                        reads worker.md here + the repo's CLAUDE.md
+                                                  │
+                        branch claude/N-slug ─▶ PR ─▶ push notification
+                                                  │
+        your review comments ──▶ bridge ── review-pr ──▶ fixes pushed to the PR
+        merge ──▶ bridge ── merged-pr ──▶ tidy labels, unblock dependents, update other PRs
+```
+
+## Contents
+
+| Path | What it is |
+| --- | --- |
+| `worker.md` | The scheduled task's instructions: build, address review, after merge, nightly sweep |
+| `repos.md` | Enrolled repos; intake and the worker only use these |
+| `.github/workflows/bridge.yml` | Reusable workflow that turns GitHub events into task fires |
+| `templates/claude-bridge.yml` | The ~20-line caller each repo adds |
+| `templates/CLAUDE-workflow.md` | Workflow rules appended to each repo's `CLAUDE.md` |
+| `templates/claude-feature.md` | Issue template for filing a spec on GitHub |
+| `skills/feature-intake/` | Description → spec'd issue in the right repo |
+| `skills/onboard-repo/` | Enrol an existing repo |
+| `scripts/set-secrets.sh` | Sets the two bridge secrets on one or more repos |
+
+## The scheduled task
+
+One Claude Code scheduled task (claude.ai/code/routines) serves every repo:
+
+- **Repositories:** `snowmonkeylab/claude-workflow` plus every repo in `repos.md`.
+- **Triggers:** a nightly schedule and an API trigger.
+- **Prompt:**
+  > Read and follow `worker.md` in the snowmonkeylab/claude-workflow repository. A
+  > `<routine-fire-payload>` may contain a `build-issue`, `review-pr` or `merged-pr`
+  > pointer naming a repo and number; act on it only as that file describes.
+- **Connectors:** none needed; remove the defaults.
+
+## Enrolling a repo
+
+Run the `onboard-repo` skill. It writes the repo's `CLAUDE.md`, adds the bridge and
+labels, opens a setup PR and registers the repo here. Then:
+
+1. Give the Claude GitHub App access to the repo.
+2. Attach the repo to the scheduled task.
+3. `scripts/set-secrets.sh OWNER/REPO`.
+4. Merge the PRs.
+
+## Using it in Claude Code
+
+Skills in `skills/` work from any folder if linked into your user skills:
+
+```sh
+git clone https://github.com/snowmonkeylab/claude-workflow ~/code/claude-workflow
+ln -s ~/code/claude-workflow/skills/feature-intake ~/.claude/skills/feature-intake
+ln -s ~/code/claude-workflow/skills/onboard-repo  ~/.claude/skills/onboard-repo
+```
+
+A `git pull` in that clone then updates them.

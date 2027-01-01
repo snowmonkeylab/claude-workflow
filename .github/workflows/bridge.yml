@@ -1,0 +1,95 @@
+# Reusable workflow: wakes the Claude worker (a Claude Code cloud scheduled task)
+# on GitHub events in an enrolled repo. Each repo calls it from a small
+# .github/workflows/claude-bridge.yml (see templates/claude-bridge.yml).
+#
+# It sends the task one pointer, KIND:OWNER/REPO#NUMBER:
+#
+#   build-issue   an issue was labelled claude:ready
+#   review-pr     James submitted a review/comment on a claude/ PR,
+#                 or labelled one claude:fix
+#   merged-pr     a PR was merged (unblock dependents, update other PRs)
+#
+# Only events caused by the repo owner fire. The worker re-reads everything from
+# GitHub itself, so the payload is only a pointer.
+#
+# Claude's PRs are made with James's GitHub identity, so GitHub won't let him
+# "Request changes" on them. Any submitted review (a "Comment" review or a single
+# line comment) by the owner counts. Reviews are debounced: the caller's
+# concurrency group cancels the pending wait for the same PR, so a burst of
+# comments sends one fire about 2 minutes after the last.
+
+name: Claude bridge
+
+on:
+  workflow_call:
+    secrets:
+      CLAUDE_ROUTINE_FIRE_URL:
+        required: false
+      CLAUDE_ROUTINE_TOKEN:
+        required: false
+
+permissions: {}
+
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Decide whether to fire
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.repository }}
+          LABEL: ${{ github.event.label.name }}
+          ISSUE: ${{ github.event.issue.number }}
+          IS_PR_ISSUE: ${{ github.event.issue.pull_request != null }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          MERGED: ${{ github.event.pull_request.merged }}
+          HANDS_OFF: ${{ contains(github.event.pull_request.labels.*.name, 'claude:hands-off') || contains(github.event.issue.labels.*.name, 'claude:hands-off') }}
+          REVIEWER: ${{ github.event.review.user.login }}
+          REVIEW_BODY: ${{ github.event.review.body }}
+        run: |
+          text=""
+          if [ "$ACTOR" != "$OWNER" ] || [ "$HANDS_OFF" = "true" ]; then
+            :
+          elif [ "$EVENT" = "issues" ] && [ "$LABEL" = "claude:ready" ] && [ "$IS_PR_ISSUE" != "true" ]; then
+            text="build-issue:$REPO#$ISSUE"
+          elif [ "$EVENT" = "pull_request" ] && [ "$ACTION" = "labeled" ] && [ "$LABEL" = "claude:fix" ] \
+               && [[ "$HEAD_REF" == claude/* ]] && [ "$HEAD_REPO" = "$REPO" ]; then
+            text="review-pr:$REPO#$PR"
+          elif [ "$EVENT" = "pull_request" ] && [ "$ACTION" = "closed" ] && [ "$MERGED" = "true" ]; then
+            text="merged-pr:$REPO#$PR"
+          elif [ "$EVENT" = "pull_request_review" ] && [ "$REVIEWER" = "$OWNER" ] \
+               && [[ "$HEAD_REF" == claude/* ]] && [ "$HEAD_REPO" = "$REPO" ] \
+               && [[ "$REVIEW_BODY" != *"<!-- claude-worker -->"* ]]; then
+            text="review-pr:$REPO#$PR"
+          fi
+          echo "text=$text" >> "$GITHUB_OUTPUT"
+          echo "Fire payload: ${text:-none}"
+
+      - name: Wait for more review comments
+        if: steps.decide.outputs.text != '' && github.event_name == 'pull_request_review'
+        run: sleep 120
+
+      - name: Fire the Claude worker
+        if: steps.decide.outputs.text != ''
+        env:
+          FIRE_URL: ${{ secrets.CLAUDE_ROUTINE_FIRE_URL }}
+          TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
+          TEXT: ${{ steps.decide.outputs.text }}
+        run: |
+          if [ -z "$FIRE_URL" ] || [ -z "$TOKEN" ]; then
+            echo "::warning::CLAUDE_ROUTINE_FIRE_URL / CLAUDE_ROUTINE_TOKEN not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST "$FIRE_URL" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "Content-Type: application/json" \
+            -d "{\"text\": \"$TEXT\"}"
