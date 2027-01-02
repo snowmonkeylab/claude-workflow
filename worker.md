@@ -106,9 +106,13 @@ Run exactly one mode.
 1. Exit if the PR is closed, its head branch doesn't start with `claude/`, it has
    `claude:hands-off`, or the newest commit on the branch lacks the `Claude-Worker: true`
    trailer (the owner has been working on it: comment that you're leaving it alone, and exit).
-2. Find **unaddressed feedback**: review comments, line comments and PR conversation
-   comments by @snowmonkeylab, without the `<!-- claude-worker -->` marker, posted after
-   the most recent comment containing `<!-- claude-fix-round:`. If there is none, remove
+2. Find **unaddressed feedback** by @snowmonkeylab, without the `<!-- claude-worker -->`
+   marker, posted after the most recent comment containing `<!-- claude-fix-round:`.
+   Check all three places, because each holds different feedback:
+   - **review bodies**: the text submitted with a review
+     (`gh api repos/OWNER/REPO/pulls/N/reviews`, field `body`, time `submitted_at`);
+   - **line comments** (`gh api repos/OWNER/REPO/pulls/N/comments`);
+   - **PR conversation comments** (`gh api repos/OWNER/REPO/issues/N/comments`). If there is none, remove
    `claude:fix` if present and exit without a summary.
 3. Count rounds from the existing `<!-- claude-fix-round: n -->` markers. If this would
    be round 4, comment that the PR isn't converging and ask the owner how they'd like to
@@ -147,7 +151,7 @@ For each repo in `repos.md`, catch anything a missed event left behind:
 
 Then, across all repos:
 
-3. Open `claude/` PRs with unaddressed feedback (as in B.2): run mode B on the oldest one.
+3. Open `claude/` PRs with unaddressed feedback (as in B.2, all three places): run mode B on the oldest one.
 4. If step 3 did nothing, build the oldest issue that has had `claude:ready` for more
    than an hour (its event was missed) using mode A.
 5. Do at most one build or one review round per sweep. Finish with a one-line summary,
