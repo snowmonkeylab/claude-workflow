@@ -17,6 +17,10 @@
 # line comment) by the owner counts. Reviews are debounced: the caller's
 # concurrency group cancels the pending wait for the same PR, so a burst of
 # comments sends one fire about 2 minutes after the last.
+#
+# Each calling repo needs one secret, CLAUDE_ROUTINE_TOKEN (the scheduled task's
+# API token). The Fire URL is not secret on its own, so it lives in FIRE_URL_DEFAULT
+# below; a CLAUDE_ROUTINE_FIRE_URL secret, if a repo still has one, overrides it.
 
 name: Claude bridge
 
@@ -27,6 +31,9 @@ on:
         required: false
       CLAUDE_ROUTINE_TOKEN:
         required: false
+
+env:
+  FIRE_URL_DEFAULT: https://api.anthropic.com/v1/claude_code/routines/trig_01GgCUmW97dvW9kFXUxcvBGN/fire
 
 permissions: {}
 
@@ -79,12 +86,12 @@ jobs:
       - name: Fire the Claude worker
         if: steps.decide.outputs.text != ''
         env:
-          FIRE_URL: ${{ secrets.CLAUDE_ROUTINE_FIRE_URL }}
+          FIRE_URL: ${{ secrets.CLAUDE_ROUTINE_FIRE_URL || env.FIRE_URL_DEFAULT }}
           TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
           TEXT: ${{ steps.decide.outputs.text }}
         run: |
-          if [ -z "$FIRE_URL" ] || [ -z "$TOKEN" ]; then
-            echo "::warning::CLAUDE_ROUTINE_FIRE_URL / CLAUDE_ROUTINE_TOKEN not set; skipping."
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::CLAUDE_ROUTINE_TOKEN not set; skipping."
             exit 0
           fi
           curl --fail-with-body -sS -X POST "$FIRE_URL" \

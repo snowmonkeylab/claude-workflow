@@ -1,6 +1,6 @@
 # Wakes the Claude worker on issue, PR and review events.
 # All logic lives in snowmonkeylab/claude-workflow (.github/workflows/bridge.yml).
-# Needs repo secrets CLAUDE_ROUTINE_FIRE_URL and CLAUDE_ROUTINE_TOKEN.
+# Needs one repo secret: CLAUDE_ROUTINE_TOKEN.
 
 name: Claude bridge
 
