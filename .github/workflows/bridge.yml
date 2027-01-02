@@ -5,14 +5,14 @@
 # It sends the task one pointer, KIND:OWNER/REPO#NUMBER:
 #
 #   build-issue   an issue was labelled claude:ready
-#   review-pr     James submitted a review/comment on a claude/ PR,
+#   review-pr     the owner submitted a review/comment on a claude/ PR,
 #                 or labelled one claude:fix
 #   merged-pr     a PR was merged (unblock dependents, update other PRs)
 #
 # Only events caused by the repo owner fire. The worker re-reads everything from
 # GitHub itself, so the payload is only a pointer.
 #
-# Claude's PRs are made with James's GitHub identity, so GitHub won't let him
+# Claude's PRs are made with the owner's GitHub identity, so GitHub won't let the owner
 # "Request changes" on them. Any submitted review (a "Comment" review or a single
 # line comment) by the owner counts. Reviews are debounced: the caller's
 # concurrency group cancels the pending wait for the same PR, so a burst of
