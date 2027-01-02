@@ -1,13 +1,13 @@
 ---
 name: onboard-repo
-description: Enrol one of James's existing GitHub repos in the Claude feature-to-PR workflow (snowmonkeylab/claude-workflow). Use when James asks to onboard, enrol or add a repo to the workflow, or files a feature for a repo that isn't enrolled yet.
+description: Enrol an existing GitHub repo in the Claude feature-to-PR workflow (snowmonkeylab/claude-workflow). Use when the user asks to onboard, enrol or add a repo to the workflow, or files a feature for a repo that isn't enrolled yet.
 ---
 
 # Onboard a repo
 
 Enrols an existing repo so features for it can be built by the Claude worker. Produces
 one setup PR in the repo, one PR in `snowmonkeylab/claude-workflow` adding it to
-`repos.md`, and a short list of manual steps for James.
+`repos.md`, and a short list of manual steps for the user.
 
 GitHub access: in Claude Code use `gh`. In a chat session, attach the repo and
 `snowmonkeylab/claude-workflow` with add_repo (push access) and clone shallowly.
@@ -44,11 +44,11 @@ create repos or set secrets from a cloud session.
    `claude:hands-off` 000000.
 6. **Open the setup PR** in the repo from branch `claude/onboard-workflow`: what was
    added, the verified check command and its result, and anything you couldn't verify.
-   James's own onboarding work carries no `<!-- claude-worker -->` marker or
+   The owner's own onboarding work carries no `<!-- claude-worker -->` marker or
    `Claude-Worker` trailer unless the worker itself is doing it.
 7. **Register it:** PR to `claude-workflow` adding a row to `repos.md` (repo, one-line
-   description, the names James uses for it, whether merging deploys).
-8. **Tell James the manual steps:**
+   description, the names the owner uses for it, whether merging deploys).
+8. **Tell the user the manual steps:**
    - Give the Claude GitHub App access to the repo, if it doesn't have it.
    - Attach the repo to the scheduled task at claude.ai/code/routines (Edit →
      repositories).

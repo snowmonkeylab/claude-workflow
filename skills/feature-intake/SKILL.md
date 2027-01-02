@@ -1,11 +1,11 @@
 ---
 name: feature-intake
-description: Turn a feature description for one of James's side projects into a spec'd GitHub Issue and queue it for the Claude worker. Use when James says add feature, /feature, queue this, or describes a change he wants built in one of his repos.
+description: Turn a feature description for one of the owner's side projects into a spec'd GitHub Issue and queue it for the Claude worker. Use when the user says add feature, /feature, queue this, or describes a change they want built in one of their repos.
 ---
 
 # Feature intake
 
-Turns James's plain-language description into a GitHub Issue that the cloud worker can
+Turns a plain-language feature description into a GitHub Issue that the cloud worker can
 build without further questions, then queues it by adding `claude:ready`. That label
 fires the repo's Claude bridge Action, which starts the Claude Code scheduled task; it
 builds the feature and opens a PR.
@@ -23,11 +23,11 @@ cloud sessions, so use the REST API via `gh api`, e.g.
 
 1. **Pick the repo.** Read `repos.md` from `snowmonkeylab/claude-workflow` (e.g.
    `gh api repos/snowmonkeylab/claude-workflow/contents/repos.md -H 'Accept: application/vnd.github.raw'`).
-   - In Claude Code inside an enrolled repo, default to that repo unless James names
+   - In Claude Code inside an enrolled repo, default to that repo unless the user names
      another.
-   - Otherwise match his words to a repo's name or "Also called". If it's ambiguous or
+   - Otherwise match the user's words to a repo's name or "Also called". If it's ambiguous or
      matches none, ask, offering the enrolled repos as choices.
-   - If he means a repo that isn't enrolled, say so and offer to run `onboard-repo`.
+   - If they mean a repo that isn't enrolled, say so and offer to run `onboard-repo`.
 2. **Understand the ask.** Read the repo's `CLAUDE.md`. If something essential is
    missing (what the user sees, which part of the app), ask at most two short
    questions. Otherwise decide sensibly and list the decision under Notes.
@@ -35,7 +35,7 @@ cloud sessions, so use the REST API via `gh api`, e.g.
    likely involved, existing patterns to follow. Don't design the implementation.
 4. **Check for overlap.** List open issues and open PRs from `claude/` branches in that
    repo. If this touches the same area as one of them, add `Depends on #N` and tell
-   James. If it duplicates one, say so and stop.
+   the user. If it duplicates one, say so and stop.
 5. **Write the issue** in this format:
 
    ```markdown
@@ -55,7 +55,7 @@ cloud sessions, so use the REST API via `gh api`, e.g.
    ```
 
    Title: short and imperative, e.g. "Add sort by year to the collection view".
-6. **Show James the draft**, naming the repo, and file it once he's happy. If he said
+6. **Show the user the draft**, naming the repo, and file it once they're happy. If they said
    "just file it", file it straight away.
 7. **File and queue:** create the issue, then add the `claude:ready` label.
 8. **Reply** with the repo, issue number and link, plus any dependency you added. Two
@@ -66,4 +66,4 @@ cloud sessions, so use the REST API via `gh api`, e.g.
 - One feature per issue. Split large asks into several issues linked with `Depends on`.
 - Acceptance criteria describe behaviour, not code.
 - Never add `claude:ready` to an issue labelled `claude:hands-off`.
-- Don't add the `<!-- claude-worker -->` marker: intake is James's own action.
+- Don't add the `<!-- claude-worker -->` marker: intake is the owner's own action.
