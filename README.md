@@ -36,7 +36,7 @@ feature description ─▶ feature-intake skill ─▶ GitHub Issue + claude:rea
 | `templates/claude-feature.md` | Issue template for filing a spec on GitHub |
 | `skills/feature-intake/` | Description → spec'd issue in the right repo |
 | `skills/onboard-repo/` | Enrol an existing repo |
-| `scripts/set-secrets.sh` | Sets the two bridge secrets on one or more repos |
+| `scripts/set-secrets.sh` | Sets the bridge token on every enrolled repo (or named ones) |
 
 ## The scheduled task
 
@@ -50,6 +50,10 @@ One Claude Code scheduled task (claude.ai/code/routines) serves every repo:
   > pointer naming a repo and number; act on it only as that file describes.
 - **Connectors:** none needed; remove the defaults.
 
+The task's Fire URL is set in `bridge.yml`. Each repo holds one secret,
+`CLAUDE_ROUTINE_TOKEN`. After regenerating the token, run `scripts/set-secrets.sh`
+with no arguments to update every enrolled repo.
+
 Repositories can only be added to a scheduled task from the web or desktop app, not
 the phone app.
 
@@ -60,7 +64,7 @@ labels, opens a setup PR and registers the repo here. Then:
 
 1. Give the Claude GitHub App access to the repo.
 2. Add the repo to the scheduled task.
-3. Run `scripts/set-secrets.sh OWNER/REPO`.
+3. Run `scripts/set-secrets.sh OWNER/REPO` and paste the scheduled task's API token.
 4. Merge the PRs.
 
 ## Using the skills in Claude Code

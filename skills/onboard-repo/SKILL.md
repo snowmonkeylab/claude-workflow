@@ -53,5 +53,5 @@ create repos or set secrets from a cloud session.
    - Attach the repo to the scheduled task at claude.ai/code/routines (Edit →
      repositories).
    - Set the secrets: `scripts/set-secrets.sh OWNER/REPO` from a local clone of
-     `claude-workflow` (reads the Fire URL and token; the token is hidden).
+     `claude-workflow` (asks for the scheduled task's API token; input is hidden).
    - Merge both PRs.
